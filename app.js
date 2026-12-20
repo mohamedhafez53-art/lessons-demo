@@ -360,14 +360,14 @@
           '<div class="field" id="f-phone">' +
             '<label for="reg-phone">رقم تليفون الطالب</label>' +
             '<input class="input ltr" id="reg-phone" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="01xxxxxxxxx">' +
-            '<span class="hint">الرقم ده هو اللي هتدخل بيه.</span>' +
-            '<span class="err-msg">رقم مصري من ١١ رقم، يبدأ بـ 010 أو 011 أو 012 أو 015.</span>' +
+            '<span class="hint">أرقام تجريبية بس: 010000000xx</span>' +
+            '<span class="err-msg">النموذج بيقبل أرقام تجريبية بس (01000000001 مثلًا).</span>' +
           '</div>' +
           '<div class="field" id="f-parent">' +
             '<label for="reg-parent">رقم تليفون ولي الأمر</label>' +
             '<input class="input ltr" id="reg-parent" type="tel" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx">' +
-            '<span class="hint">عليه هيتبعت تقرير مستوى الطالب على واتساب.</span>' +
-            '<span class="err-msg">اكتب رقم ولي الأمر صح.</span>' +
+            '<span class="hint">أرقام تجريبية بس: 010000000xx</span>' +
+            '<span class="err-msg">رقم ولي الأمر لازم يكون رقم تجريبي كمان.</span>' +
           '</div>' +
           '<div class="field" id="f-consent">' +
             '<label class="consent" for="reg-consent">' +
@@ -453,16 +453,16 @@
 
     var teacherBlock = mode === 'teacher'
       ? '<div class="wa-block">' +
-          '<button class="btn wa" data-action="wa">' +
+          '<button class="btn wa" type="button" disabled aria-disabled="true">' +
             '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
               '<path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.46 1.32 4.96L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.8 14.03c-.24.68-1.4 1.3-1.93 1.35-.53.05-1.02.07-1.76-.11-.44-.11-1.01-.31-1.75-.63-3.08-1.33-5.09-4.43-5.24-4.63-.15-.2-1.25-1.66-1.25-3.17 0-1.51.79-2.25 1.07-2.56.28-.31.61-.38.82-.38.2 0 .41 0 .59.01.19.01.44-.07.69.53.25.6.86 2.11.94 2.26.08.15.13.33.03.53-.1.2-.15.33-.3.51-.15.18-.31.4-.44.53-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.13.65-.08.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.71.81 2 .96.3.15.5.22.57.35.07.13.07.75-.17 1.43z"/>' +
             '</svg>' +
             '<span>إرسال التقرير على واتساب</span>' +
           '</button>' +
-          '<p class="tiny muted">الرسالة بتتفتح جاهزة في واتساب، والأستاذ بيدوس إرسال بنفسه.</p>' +
+          '<p class="tiny muted">الإرسال مقفول في النموذج التجريبي. الرسالة مثال بس ومش بتتبعت لأي رقم.</p>' +
         '</div>' +
         '<div class="link-block">' +
-          '<label for="share-link">لينك التقرير الثابت (يفتح من غير تسجيل دخول)</label>' +
+          '<label for="share-link">لينك التقرير (الشكل النهائي، بيفتح على أي جهاز بعد ربط قاعدة البيانات)</label>' +
           '<div class="link-row">' +
             '<div class="link-text" id="share-link">' + esc(shareLink(student)) + '</div>' +
             '<button class="btn ghost" data-action="copy">نسخ</button>' +
@@ -477,6 +477,7 @@
           '<span class="report-date">' + esc(fmtDate(Date.now())) + '</span>' +
         '</div>' +
         '<div class="report-body">' +
+          '<div class="preview-note">معاينة على نفس الجهاز: التقرير بيتولّد في المتصفح ده بس، واللينك مش هيفتح على موبايل تاني قبل ربط قاعدة البيانات.</div>' +
           '<div class="report-student">' + esc(student.name) + '</div>' +
           '<div class="report-grade">' + esc(student.grade) + ' · علوم</div>' +
           '<div class="rows">' +
@@ -497,29 +498,6 @@
   }
 
   /* ---------------- whatsapp ---------------- */
-
-  function buildWaMessage(db, student) {
-    var rep = buildReport(db, student);
-    var latest = rep.latest;
-    var lines = [
-      'تقرير الطالب: ' + student.name + ' · ' + student.grade,
-      'الدرس: ' + (latest ? lessonLabel(latest.lessonId) + ' · ' + latest.correct + ' من ' + latest.total : 'لسه محصلش امتحان'),
-      'المتوسط: ' + rep.avg + '%',
-      'أقوى درس: ' + (rep.best ? lessonLabel(rep.best.lessonId) + ' · ' + pct(rep.best) + '%' : '—'),
-      'أضعف درس: ' + (rep.worst ? lessonLabel(rep.worst.lessonId) + ' · ' + pct(rep.worst) + '%' : '—'),
-      'ملاحظة: ' + rep.note,
-      'التقرير كامل: ' + shareLink(student)
-    ];
-    return lines.join('\n');
-  }
-
-  function openWhatsApp(db, student) {
-    var msg = buildWaMessage(db, student);
-    var intl = '20' + student.parentPhone.replace(/^0/, '');
-    var url = 'https://wa.me/' + intl + '?text=' + encodeURIComponent(msg);
-    window.open(url, '_blank', 'noopener');
-    toast('الرسالة اتفتحت في واتساب، دوس إرسال');
-  }
 
   /* ---------------- routing ---------------- */
 
@@ -599,7 +577,8 @@
     if (el) el.classList.toggle('err', !!on);
   }
 
-  function validPhone(v) { return /^01[0125][0-9]{8}$/.test(v); }
+  /* النموذج التجريبي بيقبل أرقام وهمية بس: 010000000 + رقم من 01 لـ 99 */
+  function isDemoPhone(v) { return /^010000000[0-9]{2}$/.test(v); }
 
   function showLoginError(msg) {
     var box = document.getElementById('login-error');
@@ -693,8 +672,8 @@
 
       var bad = false;
       setFieldError('f-name', name.length < 3); if (name.length < 3) bad = true;
-      setFieldError('f-phone', !validPhone(phone)); if (!validPhone(phone)) bad = true;
-      setFieldError('f-parent', !validPhone(parent)); if (!validPhone(parent)) bad = true;
+      setFieldError('f-phone', !isDemoPhone(phone)); if (!isDemoPhone(phone)) bad = true;
+      setFieldError('f-parent', !isDemoPhone(parent)); if (!isDemoPhone(parent)) bad = true;
       setFieldError('f-consent', !consent); if (!consent) bad = true;
       setFieldError('f-pin', !/^[0-9]{4}$/.test(pin)); if (!/^[0-9]{4}$/.test(pin)) bad = true;
       setFieldError('f-pin2', pin2 !== pin || pin2.length !== 4); if (pin2 !== pin || pin2.length !== 4) bad = true;
@@ -732,9 +711,12 @@
     if (action === 'login') {
       var lphone = (document.getElementById('log-phone').value || '').trim();
       var lpin = (document.getElementById('log-pin').value || '').trim();
-      setFieldError('f-lphone', !validPhone(lphone));
+      setFieldError('f-lphone', !isDemoPhone(lphone));
       setFieldError('f-lpin', !/^[0-9]{4}$/.test(lpin));
-      if (!validPhone(lphone) || !/^[0-9]{4}$/.test(lpin)) return;
+      if (!isDemoPhone(lphone) || !/^[0-9]{4}$/.test(lpin)) {
+        if (!isDemoPhone(lphone)) showLoginError('النموذج التجريبي بيقبل أرقام تجريبية بس (010000000xx).');
+        return;
+      }
 
       var found = db.students.filter(function (s) { return s.phone === lphone; })[0];
       if (!found) { showLoginError('الرقم ده مش مسجل عندنا.'); return; }
@@ -760,12 +742,6 @@
     if (action === 'go-register') { location.hash = '#/register'; return; }
     if (action === 'go-login') { location.hash = '#/login'; return; }
     if (action === 'back-lesson') { location.hash = '#/lesson'; return; }
-
-    if (action === 'wa') {
-      var s = currentStudent(db);
-      if (s) openWhatsApp(db, s);
-      return;
-    }
 
     if (action === 'copy') {
       var box = document.getElementById('share-link');
